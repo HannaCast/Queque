@@ -28,3 +28,8 @@ infra/*.tfstate
 infra/*.tfstate.*
 infra/terraform.tfvars
 infra/.terraform.lock.hcl
+
+# Secretos de deploy (usa .env.example como plantilla)
+deploy/.env
+deploy/.env.test
+deploy/.env.prod
