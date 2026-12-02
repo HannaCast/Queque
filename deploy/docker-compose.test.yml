@@ -1,4 +1,4 @@
-# Entorno test en EC2. Puertos solo en loopback; Nginx del host hace de proxy.
+# Entorno test en EC2. Nginx (contenedor) hace de proxy vía host.docker.internal.
 services:
   api:
     image: ${QUEQUE_API_IMAGE:-queque-api:test}
@@ -14,7 +14,9 @@ services:
     volumes:
       - queque_datos_test:/datos
     ports:
-      - "127.0.0.1:18000:8000"
+      # Publicado en todas las interfaces: el proxy Docker (nginx) usa host.docker.internal.
+      # El Security Group de EC2 no debe abrir 18000 al exterior.
+      - "18000:8000"
     restart: unless-stopped
 
   worker:
@@ -40,7 +42,7 @@ services:
         VITE_BASE: /queque/
         VITE_API_BASE: /queque-api
     ports:
-      - "127.0.0.1:18080:80"
+      - "18080:80"
     depends_on:
       - api
     restart: unless-stopped
