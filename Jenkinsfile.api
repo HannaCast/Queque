@@ -21,12 +21,14 @@ pipeline {
 
     stage('Pruebas') {
       steps {
+        // Con docker.sock, los -v se resuelven en el HOST (/var/lib/jenkins), no en /var/jenkins_home del contenedor.
         sh '''
+          HOST_WORKSPACE=$(echo "$WORKSPACE" | sed 's|^/var/jenkins_home|/var/lib/jenkins|')
           docker run --rm \
-            -v "$PWD:/workspace" \
+            -v "$HOST_WORKSPACE:/workspace" \
             -w /workspace/backend \
             python:3.12-slim \
-            bash -c "pip install -r requirements.txt && python -m pytest -q"
+            bash -lc 'pip install -r requirements.txt && python -m pytest -q'
         '''
       }
     }
