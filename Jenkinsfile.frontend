@@ -39,7 +39,8 @@ pipeline {
         withCredentials([file(credentialsId: "queque-env-${ENV_NAME}", variable: 'ENV_FILE')]) {
           sh '''
             export QUEQUE_FRONT_IMAGE=$IMAGE
-            docker compose --env-file "$ENV_FILE" -f $COMPOSE up -d --no-deps frontend
+            export COMPOSE_PROJECT_NAME=queque-${ENV_NAME}
+            docker compose --env-file "$ENV_FILE" -p "$COMPOSE_PROJECT_NAME" -f $COMPOSE up -d --no-deps frontend
           '''
         }
       }

@@ -21,14 +21,13 @@ pipeline {
 
     stage('Pruebas') {
       steps {
-        dir('backend') {
-          sh '''
-            python3 -m venv .venv
-            . .venv/bin/activate
-            pip install -r requirements.txt
-            python -m pytest -q
-          '''
-        }
+        sh '''
+          docker run --rm \
+            -v "$PWD:/workspace" \
+            -w /workspace/backend \
+            python:3.12-slim \
+            bash -c "pip install -r requirements.txt && python -m pytest -q"
+        '''
       }
     }
 
@@ -46,7 +45,8 @@ pipeline {
         withCredentials([file(credentialsId: "queque-env-${ENV_NAME}", variable: 'ENV_FILE')]) {
           sh '''
             export QUEQUE_API_IMAGE=$IMAGE
-            docker compose --env-file "$ENV_FILE" -f $COMPOSE up -d --no-deps api worker
+            export COMPOSE_PROJECT_NAME=queque-${ENV_NAME}
+            docker compose --env-file "$ENV_FILE" -p "$COMPOSE_PROJECT_NAME" -f $COMPOSE up -d --no-deps api worker
           '''
         }
       }
