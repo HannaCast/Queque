@@ -122,3 +122,4 @@ En la primera versión entran la nota pegada, el brief, el catálogo de personas
 
 Lectura de Word antiguo, PDF escaneado, Excel y PowerPoint, y el modelo local definitivo, se agregan sobre esta misma base.
 # webhook miércoles,  2 de diciembre de 2026, 10:44:48 CST
+webhook miércoles,  2 de diciembre de 2026, 11:03:10 CST
