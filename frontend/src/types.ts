@@ -72,3 +72,7 @@ export interface Usuario {
   nombre: string
   rol: Rol
 }
+
+export interface UsuarioAdmin extends Usuario {
+  activo: boolean
+}

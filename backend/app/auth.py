@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
 from .db import transaccion
-from .errores import Bloqueado, Invalido, NoAutorizado
+from .errores import Bloqueado, Invalido, NoAutorizado, NoEncontrado
 
 ROLES = ("admin", "coordinador", "consulta")
 ROLES_QUE_EDITAN = ("admin", "coordinador")
@@ -123,6 +123,56 @@ def cambiar_activo(con: sqlite3.Connection, correo: str, activo: bool) -> None:
 
 def listar_usuarios(con: sqlite3.Connection) -> list[sqlite3.Row]:
     return con.execute("SELECT id, correo, nombre, rol, activo FROM usuarios ORDER BY id").fetchall()
+
+
+def usuario_por_id(con: sqlite3.Connection, usuario_id: int) -> sqlite3.Row | None:
+    return con.execute(
+        "SELECT id, correo, nombre, rol, activo FROM usuarios WHERE id = ?", (usuario_id,)
+    ).fetchone()
+
+
+def actualizar_usuario(
+    con: sqlite3.Connection,
+    usuario_id: int,
+    *,
+    nombre: str | None = None,
+    rol: str | None = None,
+    activo: bool | None = None,
+    contrasena: str | None = None,
+    quien_edita_id: int | None = None,
+) -> sqlite3.Row:
+    """Actualiza campos del usuario. Si desactiva o cambia contraseña, cierra sus sesiones."""
+    with transaccion(con):
+        fila = con.execute("SELECT * FROM usuarios WHERE id = ?", (usuario_id,)).fetchone()
+        if fila is None:
+            raise NoEncontrado("No encontramos ese usuario.")
+        if quien_edita_id is not None and quien_edita_id == usuario_id and activo is False:
+            raise Invalido("No puedes desactivar tu propia cuenta.")
+        if nombre is not None:
+            nombre = nombre.strip()
+            if not nombre:
+                raise Invalido("El nombre no puede ir vacío.")
+            con.execute("UPDATE usuarios SET nombre = ? WHERE id = ?", (nombre, usuario_id))
+        if rol is not None:
+            if rol not in ROLES:
+                raise Invalido(f"Rol desconocido: {rol}. Usa uno de: {', '.join(ROLES)}.")
+            con.execute("UPDATE usuarios SET rol = ? WHERE id = ?", (rol, usuario_id))
+        if activo is not None:
+            con.execute("UPDATE usuarios SET activo = ? WHERE id = ?", (1 if activo else 0, usuario_id))
+            if not activo:
+                con.execute("DELETE FROM sesiones WHERE usuario_id = ?", (usuario_id,))
+        if contrasena is not None and contrasena != "":
+            _validar_contrasena(contrasena)
+            con.execute(
+                "UPDATE usuarios SET hash_contrasena = ?, intentos_fallidos = 0, bloqueado_hasta = NULL WHERE id = ?",
+                (cifrar_contrasena(contrasena), usuario_id),
+            )
+            con.execute("DELETE FROM sesiones WHERE usuario_id = ?", (usuario_id,))
+        actualizado = con.execute(
+            "SELECT id, correo, nombre, rol, activo FROM usuarios WHERE id = ?", (usuario_id,)
+        ).fetchone()
+        assert actualizado is not None
+        return actualizado
 
 
 # --- Sesiones ---

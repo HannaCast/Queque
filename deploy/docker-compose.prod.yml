@@ -1,0 +1,50 @@
+# Entorno prod en EC2. Mismos puertos loopback distintos si test y prod conviven:
+# test 18000/18080 · prod 19000/19080 (ajusta Nginx).
+services:
+  api:
+    image: ${QUEQUE_API_IMAGE:-queque-api:prod}
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    environment:
+      QUEQUE_ANALIZADOR: ${QUEQUE_ANALIZADOR:-falso}
+      QUEQUE_COOKIE_PATH: /queque-api
+      QUEQUE_COOKIE_SEGURA: ${QUEQUE_COOKIE_SEGURA:-1}
+      QUEQUE_CORS: ${QUEQUE_CORS:-https://tudominio.duckdns.org}
+      QUEQUE_TOKEN_INTRANET: ${QUEQUE_TOKEN_INTRANET:-}
+    volumes:
+      - queque_datos_prod:/datos
+    ports:
+      - "127.0.0.1:19000:8000"
+    restart: unless-stopped
+
+  worker:
+    image: ${QUEQUE_API_IMAGE:-queque-api:prod}
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    command: ["python", "-m", "app.worker"]
+    environment:
+      QUEQUE_ANALIZADOR: ${QUEQUE_ANALIZADOR:-falso}
+    volumes:
+      - queque_datos_prod:/datos
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  frontend:
+    image: ${QUEQUE_FRONT_IMAGE:-queque-frontend:prod}
+    build:
+      context: ..
+      dockerfile: frontend/Dockerfile
+      args:
+        VITE_BASE: /queque/
+        VITE_API_BASE: /queque-api
+    ports:
+      - "127.0.0.1:19080:80"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  queque_datos_prod:

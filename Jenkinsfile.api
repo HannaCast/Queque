@@ -1,0 +1,55 @@
+pipeline {
+  agent any
+
+  options {
+    timestamps()
+    disableConcurrentBuilds()
+  }
+
+  environment {
+    ENV_NAME = "${env.BRANCH_NAME == 'prod' ? 'prod' : 'test'}"
+    IMAGE = "queque-api:${ENV_NAME}"
+    COMPOSE = "deploy/docker-compose.${ENV_NAME}.yml"
+  }
+
+  stages {
+    stage('Checkout') {
+      steps {
+        checkout scm
+      }
+    }
+
+    stage('Pruebas') {
+      steps {
+        dir('backend') {
+          sh '''
+            python3 -m venv .venv
+            . .venv/bin/activate
+            pip install -r requirements.txt
+            python -m pytest -q
+          '''
+        }
+      }
+    }
+
+    stage('Build imagen') {
+      steps {
+        sh 'docker build -f backend/Dockerfile -t $IMAGE .'
+      }
+    }
+
+    stage('Desplegar') {
+      when {
+        anyOf { branch 'test'; branch 'prod' }
+      }
+      steps {
+        withCredentials([file(credentialsId: "queque-env-${ENV_NAME}", variable: 'ENV_FILE')]) {
+          sh '''
+            export QUEQUE_API_IMAGE=$IMAGE
+            docker compose --env-file "$ENV_FILE" -f $COMPOSE up -d --no-deps api worker
+          '''
+        }
+      }
+    }
+  }
+}

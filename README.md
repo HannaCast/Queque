@@ -54,9 +54,11 @@ Si el análisis se pasa de memoria, ese trabajo queda en error. El dashboard sig
 
 | Ruta | Contenido |
 | --- | --- |
-| `frontend/` | Interfaz web de las cinco pantallas |
-| `backend/` | API, worker, asignación y análisis |
-| `deploy/` | Compose de Ollama con tope de CPU y RAM |
+| `frontend/` | Interfaz web (Cola, Nueva, Proyecto, Dashboard, Equipo, Admin) |
+| `backend/` | API FastAPI, worker, asignación y análisis |
+| `deploy/` | Docker Compose, Nginx y Ollama |
+| `infra/` | IaC (Terraform) del Security Group |
+| `Jenkinsfile.api` / `Jenkinsfile.frontend` | Pipelines test/prod |
 | `contrato/brief.schema.json` | Forma del brief que devuelve la IA |
 | `contrato/ejemplo_farmacia.json` | Brief de ejemplo: inventario de farmacia |
 | `contrato/esquema.sql` | Tablas de la base |
@@ -95,6 +97,24 @@ npm run dev
 ```
 
 Abre `http://localhost:5173`. Vite reenvía `/api` al backend en el puerto 8000.
+
+Con usuario `admin` aparece la pantalla **Usuarios** (CRUD SuperAdmin).
+
+### Despliegue (fase Docker / EC2)
+
+Paths de producción:
+
+- Frontend: `/queque/`
+- API: `/queque-api/`
+
+```bash
+# Build local de contenedores
+docker compose -f deploy/docker-compose.yml build
+docker compose -f deploy/docker-compose.yml up
+```
+
+Variables de build del frontend: `VITE_BASE=/queque/` y `VITE_API_BASE=/queque-api`.
+En EC2 los compose de test/prod publican puertos solo en `127.0.0.1`; Nginx + Certbot dan HTTPS.
 
 ## Primera versión
 

@@ -18,6 +18,8 @@ interface AuthContextValue {
   comprobando: boolean
   /** Admin y coordinador crean solicitudes y confirman; consulta solo ve. */
   puedeEditar: boolean
+  /** Solo SuperAdmin gestiona el catálogo de usuarios. */
+  esAdmin: boolean
   entrar: (correo: string, contrasena: string) => Promise<void>
   salir: () => Promise<void>
 }
@@ -94,6 +96,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       usuario,
       comprobando,
       puedeEditar: usuario?.rol === 'admin' || usuario?.rol === 'coordinador',
+      esAdmin: usuario?.rol === 'admin',
       entrar,
       salir,
     }),

@@ -1,0 +1,48 @@
+pipeline {
+  agent any
+
+  options {
+    timestamps()
+    disableConcurrentBuilds()
+  }
+
+  environment {
+    ENV_NAME = "${env.BRANCH_NAME == 'prod' ? 'prod' : 'test'}"
+    IMAGE = "queque-frontend:${ENV_NAME}"
+    COMPOSE = "deploy/docker-compose.${ENV_NAME}.yml"
+  }
+
+  stages {
+    stage('Checkout') {
+      steps {
+        checkout scm
+      }
+    }
+
+    stage('Build imagen') {
+      steps {
+        sh '''
+          docker build \
+            -f frontend/Dockerfile \
+            --build-arg VITE_BASE=/queque/ \
+            --build-arg VITE_API_BASE=/queque-api \
+            -t $IMAGE .
+        '''
+      }
+    }
+
+    stage('Desplegar') {
+      when {
+        anyOf { branch 'test'; branch 'prod' }
+      }
+      steps {
+        withCredentials([file(credentialsId: "queque-env-${ENV_NAME}", variable: 'ENV_FILE')]) {
+          sh '''
+            export QUEQUE_FRONT_IMAGE=$IMAGE
+            docker compose --env-file "$ENV_FILE" -f $COMPOSE up -d --no-deps frontend
+          '''
+        }
+      }
+    }
+  }
+}

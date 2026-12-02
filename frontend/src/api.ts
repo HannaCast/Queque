@@ -1,4 +1,5 @@
-import type { Persona, Proyecto, Usuario } from './types'
+import { urlApi } from './config'
+import type { Persona, Proyecto, Rol, Usuario, UsuarioAdmin } from './types'
 
 /** Se lanza cuando la API responde 401 fuera del login: la sesión venció o se cerró. */
 export const EVENTO_SESION_EXPIRADA = 'queque:sesion-expirada'
@@ -14,7 +15,7 @@ async function leerError(respuesta: Response): Promise<string> {
 }
 
 async function pedir<T>(ruta: string, init?: RequestInit, avisarSiExpira = true): Promise<T> {
-  const respuesta = await fetch(ruta, { credentials: 'same-origin', ...init })
+  const respuesta = await fetch(urlApi(ruta), { credentials: 'same-origin', ...init })
   if (!respuesta.ok) {
     if (respuesta.status === 401 && avisarSiExpira) {
       window.dispatchEvent(new Event(EVENTO_SESION_EXPIRADA))
@@ -39,10 +40,7 @@ export function listarPersonas(): Promise<Persona[]> {
   return pedir('/api/personas')
 }
 
-export async function crearSolicitud(
-  texto: string,
-  archivo?: File,
-): Promise<number> {
+export async function crearSolicitud(texto: string, archivo?: File): Promise<number> {
   const datos = new FormData()
   if (texto.trim()) datos.append('texto', texto.trim())
   if (archivo) datos.append('archivo', archivo)
@@ -82,10 +80,38 @@ export function cerrarSesion(): Promise<void> {
   return pedir('/api/auth/logout', { method: 'POST' }, false)
 }
 
-/** Devuelve el usuario con sesión, o null si no hay sesión. */
 export async function usuarioActual(): Promise<Usuario | null> {
-  const respuesta = await fetch('/api/auth/yo', { credentials: 'same-origin' })
+  const respuesta = await fetch(urlApi('/api/auth/yo'), { credentials: 'same-origin' })
   if (respuesta.status === 401) return null
   if (!respuesta.ok) throw new Error(await leerError(respuesta))
   return respuesta.json() as Promise<Usuario>
+}
+
+// --- SuperAdmin ---
+export function listarUsuariosAdmin(): Promise<UsuarioAdmin[]> {
+  return pedir('/api/admin/usuarios')
+}
+
+export function crearUsuarioAdmin(datos: {
+  correo: string
+  nombre: string
+  contrasena: string
+  rol: Rol
+}): Promise<UsuarioAdmin> {
+  return pedir('/api/admin/usuarios', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(datos),
+  })
+}
+
+export function actualizarUsuarioAdmin(
+  id: number,
+  datos: { nombre?: string; rol?: Rol; activo?: boolean; contrasena?: string },
+): Promise<UsuarioAdmin> {
+  return pedir(`/api/admin/usuarios/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(datos),
+  })
 }

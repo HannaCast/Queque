@@ -10,7 +10,18 @@ from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Reque
 from . import auth, repositorio as repo, servicios, vistas
 from .db import conectar
 from .errores import NoAutorizado, NoEncontrado, Prohibido
-from .schemas import (ConfirmarIn, LoginIn, PersonaOut, ProyectoOut, SincronizacionIn, SolicitudCreada, UsuarioOut)
+from .schemas import (
+    ConfirmarIn,
+    LoginIn,
+    PersonaOut,
+    ProyectoOut,
+    SincronizacionIn,
+    SolicitudCreada,
+    UsuarioActualizarIn,
+    UsuarioAdminOut,
+    UsuarioCrearIn,
+    UsuarioOut,
+)
 
 router = APIRouter(prefix="/api")
 SIN_NULOS = {"response_model_exclude_none": True}   # el frontend usa campos opcionales (?), no null
@@ -41,8 +52,16 @@ def puede_editar(usuario: auth.Usuario = Depends(usuario_actual)) -> auth.Usuari
     return usuario
 
 
+def solo_admin(usuario: auth.Usuario = Depends(usuario_actual)) -> auth.Usuario:
+    """CRUD de catálogos (usuarios): solo SuperAdmin."""
+    if usuario.rol != "admin":
+        raise Prohibido("Solo el administrador puede gestionar usuarios.")
+    return usuario
+
+
 VER = [Depends(usuario_actual)]
 EDITAR = [Depends(puede_editar)]
+ADMIN = [Depends(solo_admin)]
 
 
 @router.post("/auth/login", response_model=UsuarioOut)
@@ -55,15 +74,16 @@ def login(cuerpo: LoginIn, request: Request, response: Response, con: sqlite3.Co
         httponly=True,          # el JavaScript de la página no puede leerla
         samesite="lax",         # otro sitio no puede hacer POST con esta cookie
         secure=cfg.cookie_segura,
-        path="/api",
+        path=cfg.cookie_path,
     )
     return usuario.a_dict()
 
 
 @router.post("/auth/logout", status_code=204)
 def logout(request: Request, response: Response, con: sqlite3.Connection = Depends(obtener_con)):
+    cfg = request.app.state.cfg
     auth.cerrar_sesion(con, request.cookies.get(COOKIE_SESION))
-    response.delete_cookie(COOKIE_SESION, path="/api")
+    response.delete_cookie(COOKIE_SESION, path=cfg.cookie_path)
 
 
 @router.get("/auth/yo", response_model=UsuarioOut)
@@ -143,6 +163,44 @@ def dashboard(con: sqlite3.Connection = Depends(obtener_con)):
         "cola": dict(Counter(p["estado"] for p in proyectos)),
         "analizando_ahora": en_proceso > 0,
     }
+
+
+# --- SuperAdmin: catálogo de usuarios ---
+def _usuario_admin(fila: sqlite3.Row) -> dict:
+    return {
+        "id": fila["id"],
+        "correo": fila["correo"],
+        "nombre": fila["nombre"],
+        "rol": fila["rol"],
+        "activo": bool(fila["activo"]),
+    }
+
+
+@router.get("/admin/usuarios", response_model=list[UsuarioAdminOut], dependencies=ADMIN)
+def admin_listar_usuarios(con: sqlite3.Connection = Depends(obtener_con)):
+    return [_usuario_admin(f) for f in auth.listar_usuarios(con)]
+
+
+@router.post("/admin/usuarios", response_model=UsuarioAdminOut, status_code=201, dependencies=ADMIN)
+def admin_crear_usuario(cuerpo: UsuarioCrearIn, con: sqlite3.Connection = Depends(obtener_con)):
+    u = auth.crear_usuario(con, cuerpo.correo, cuerpo.nombre, cuerpo.contrasena, cuerpo.rol)
+    fila = auth.usuario_por_id(con, u.id)
+    assert fila is not None
+    return _usuario_admin(fila)
+
+
+@router.patch("/admin/usuarios/{usuario_id}", response_model=UsuarioAdminOut, dependencies=ADMIN)
+def admin_actualizar_usuario(
+    usuario_id: int,
+    cuerpo: UsuarioActualizarIn,
+    quien: auth.Usuario = Depends(solo_admin),
+    con: sqlite3.Connection = Depends(obtener_con),
+):
+    datos = cuerpo.model_dump(exclude_unset=True)
+    if not datos:
+        raise HTTPException(status_code=422, detail="No enviaste ningún campo para actualizar.")
+    fila = auth.actualizar_usuario(con, usuario_id, quien_edita_id=quien.id, **datos)
+    return _usuario_admin(fila)
 
 
 # --- Intranet: las personas llegan solas desde allá ---

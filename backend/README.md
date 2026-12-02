@@ -49,7 +49,7 @@ Todas las rutas de `/api` piden sesión, menos `/api/salud`, `/api/auth/login` y
 
 | Rol | Puede |
 | --- | --- |
-| `admin` | Todo lo de coordinador. Pensado para gestionar usuarios cuando exista esa pantalla |
+| `admin` | Todo lo de coordinador + CRUD de usuarios (`/api/admin/usuarios` y pantalla Usuarios) |
 | `coordinador` | Crear solicitudes, confirmar asignaciones, volver a sugerir y reintentar análisis |
 | `consulta` | Solo ver la cola, los proyectos, el dashboard y el equipo (la API responde 403 a los cambios) |
 

@@ -28,6 +28,7 @@ class Config:
     token_intranet: str | None = None
     sesion_horas: int = 8                 # cuánto dura una sesión iniciada
     cookie_segura: bool = False           # True en producción (HTTPS): la cookie solo viaja cifrada
+    cookie_path: str = "/api"             # en prod detrás del proxy: /queque-api
     origenes_cors: tuple[str, ...] = ("http://localhost:5173",)
 
 
@@ -49,5 +50,6 @@ def cargar_config() -> Config:
         token_intranet=env("QUEQUE_TOKEN_INTRANET") or None,
         sesion_horas=int(env("QUEQUE_SESION_HORAS", "8")),
         cookie_segura=env("QUEQUE_COOKIE_SEGURA", "0").lower() in ("1", "true", "si", "sí"),
+        cookie_path=env("QUEQUE_COOKIE_PATH", "/api"),
         origenes_cors=tuple(o.strip() for o in env("QUEQUE_CORS", "http://localhost:5173").split(",") if o.strip()),
     )

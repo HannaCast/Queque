@@ -1,0 +1,5 @@
+aws_region   = "us-east-1"
+project_name = "queque"
+vpc_id       = "vpc-xxxxxxxx"
+ssh_cidr     = "TU.IP.PUBLICA/32"
+jenkins_cidr = "TU.IP.PUBLICA/32"

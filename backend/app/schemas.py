@@ -79,3 +79,25 @@ class UsuarioOut(BaseModel):
     correo: str
     nombre: str
     rol: Literal["admin", "coordinador", "consulta"]
+
+
+class UsuarioAdminOut(BaseModel):
+    id: int
+    correo: str
+    nombre: str
+    rol: Literal["admin", "coordinador", "consulta"]
+    activo: bool
+
+
+class UsuarioCrearIn(BaseModel):
+    correo: str = Field(min_length=3, max_length=254)
+    nombre: str = Field(min_length=1, max_length=120)
+    contrasena: str = Field(min_length=8, max_length=256)
+    rol: Literal["admin", "coordinador", "consulta"]
+
+
+class UsuarioActualizarIn(BaseModel):
+    nombre: str | None = Field(default=None, min_length=1, max_length=120)
+    rol: Literal["admin", "coordinador", "consulta"] | None = None
+    activo: bool | None = None
+    contrasena: str | None = Field(default=None, min_length=8, max_length=256)

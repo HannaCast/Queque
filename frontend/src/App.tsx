@@ -2,7 +2,9 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AvisosProvider } from './components/Avisos'
 import { Layout } from './components/Layout'
 import { RequiereSesion } from './components/RequiereSesion'
+import { APP_BASE } from './config'
 import { AuthProvider } from './context/AuthContext'
+import { Admin } from './pages/Admin'
 import { Cola } from './pages/Cola'
 import { Dashboard } from './pages/Dashboard'
 import { Equipo } from './pages/Equipo'
@@ -14,7 +16,7 @@ export default function App() {
   return (
     <AvisosProvider>
       <AuthProvider>
-        <BrowserRouter>
+        <BrowserRouter basename={APP_BASE}>
           <Routes>
             <Route path="login" element={<Login />} />
             <Route element={<RequiereSesion />}>
@@ -24,6 +26,7 @@ export default function App() {
                 <Route path="proyecto/:id" element={<Proyecto />} />
                 <Route path="dashboard" element={<Dashboard />} />
                 <Route path="equipo" element={<Equipo />} />
+                <Route path="admin" element={<Admin />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Route>
             </Route>

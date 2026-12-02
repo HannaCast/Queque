@@ -11,11 +11,19 @@ const CLAVE_TEMA = 'queque-tema'
 
 type Tema = 'claro' | 'oscuro'
 
-const links: { to: string; label: string; icono: NombreIcono; end?: boolean; soloEdicion?: boolean }[] = [
+const links: {
+  to: string
+  label: string
+  icono: NombreIcono
+  end?: boolean
+  soloEdicion?: boolean
+  soloAdmin?: boolean
+}[] = [
   { to: '/', label: 'Cola', icono: 'cola', end: true },
   { to: '/nueva', label: 'Nueva solicitud', icono: 'nueva', soloEdicion: true },
   { to: '/dashboard', label: 'Dashboard', icono: 'dashboard' },
   { to: '/equipo', label: 'Equipo', icono: 'equipo' },
+  { to: '/admin', label: 'Usuarios', icono: 'candado', soloAdmin: true },
 ]
 
 function temaGuardado(): Tema {
@@ -28,14 +36,18 @@ function temaGuardado(): Tema {
 
 export function Layout() {
   const { proyectos } = useQueque()
-  const { usuario, puedeEditar, salir } = useAuth()
+  const { usuario, puedeEditar, esAdmin, salir } = useAuth()
   const avisar = useAvisos()
   const navigate = useNavigate()
   const [menuAbierto, setMenuAbierto] = useState(false)
   const [tema, setTema] = useState<Tema>(temaGuardado)
 
   const pendientes = proyectos.filter((p) => p.estado !== 'confirmado').length
-  const visibles = links.filter((link) => !link.soloEdicion || puedeEditar)
+  const visibles = links.filter((link) => {
+    if (link.soloAdmin) return esAdmin
+    if (link.soloEdicion) return puedeEditar
+    return true
+  })
 
   async function cerrarSesion() {
     await salir()
