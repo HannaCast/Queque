@@ -41,6 +41,8 @@ pipeline {
             export QUEQUE_FRONT_IMAGE=$IMAGE
             export COMPOSE_PROJECT_NAME=queque-${ENV_NAME}
             docker compose --env-file "$ENV_FILE" -p "$COMPOSE_PROJECT_NAME" -f $COMPOSE up -d --no-deps frontend
+            # nginx cachea la IP del contenedor; tras recrearlo hay que recargar.
+            docker exec nginx nginx -s reload
           '''
         }
       }
