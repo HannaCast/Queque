@@ -10,6 +10,8 @@ pipeline {
     ENV_NAME = "${env.BRANCH_NAME == 'prod' ? 'prod' : 'test'}"
     IMAGE = "queque-api:${ENV_NAME}"
     COMPOSE = "deploy/docker-compose.${ENV_NAME}.yml"
+    API_CONTAINER = "${env.BRANCH_NAME == 'prod' ? 'queque-api-prod' : 'queque-api'}"
+    PROMOTE_TO = "${env.BRANCH_NAME == 'develop' ? 'test' : (env.BRANCH_NAME == 'test' ? 'prod' : '')}"
   }
 
   stages {
@@ -49,6 +51,45 @@ pipeline {
             export QUEQUE_API_IMAGE=$IMAGE
             export COMPOSE_PROJECT_NAME=queque-${ENV_NAME}
             docker compose --env-file "$ENV_FILE" -p "$COMPOSE_PROJECT_NAME" -f $COMPOSE up -d --no-deps api worker
+          '''
+        }
+      }
+    }
+
+    stage('Salud') {
+      when {
+        anyOf { branch 'test'; branch 'prod' }
+      }
+      steps {
+        sh '''
+          for i in $(seq 1 20); do
+            if docker exec "$API_CONTAINER" python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/salud', timeout=3)"; then
+              echo "API sana"; exit 0
+            fi
+            sleep 3
+          done
+          echo "La API no respondió /api/salud"; exit 1
+        '''
+      }
+    }
+
+    // develop -> test -> prod. El push dispara el webhook y el pipeline de la rama destino.
+    stage('Promover') {
+      when {
+        anyOf { branch 'develop'; branch 'test' }
+      }
+      steps {
+        withCredentials([usernamePassword(credentialsId: 'usuario-git', usernameVariable: 'GIT_USER', passwordVariable: 'GIT_TOKEN')]) {
+          sh '''
+            REPO=$(git config --get remote.origin.url | sed -E 's#^https://([^@]+@)?##')
+            AUTH_URL="https://${GIT_USER}:${GIT_TOKEN}@${REPO}"
+            git config user.name "Jenkins CI"
+            git config user.email "jenkins@nadyta.duckdns.org"
+            git fetch -q "$AUTH_URL" "+refs/heads/${PROMOTE_TO}:refs/remotes/promo/${PROMOTE_TO}"
+            git checkout -q -B "promo-${PROMOTE_TO}" "refs/remotes/promo/${PROMOTE_TO}"
+            git merge --no-edit -m "Promote ${BRANCH_NAME} to ${PROMOTE_TO} (build ${BUILD_NUMBER})" "$GIT_COMMIT"
+            git push -q "$AUTH_URL" "HEAD:${PROMOTE_TO}"
+            echo "Promovido ${BRANCH_NAME} -> ${PROMOTE_TO}"
           '''
         }
       }
