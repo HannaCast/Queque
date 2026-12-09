@@ -1,8 +1,9 @@
-# Entorno prod en EC2. Puertos distintos si test y prod conviven:
-# test 18000/18080 · prod 19000/19080 (ajusta Nginx).
+# Entorno prod en EC2 compartido (nadyta). Sin puertos en el host.
+# Contenedores *-prod para convivir con test; nginx apunta a test o prod.
 services:
   api:
     image: ${QUEQUE_API_IMAGE:-queque-api:prod}
+    container_name: queque-api-prod
     build:
       context: ..
       dockerfile: backend/Dockerfile
@@ -10,18 +11,17 @@ services:
       QUEQUE_ANALIZADOR: ${QUEQUE_ANALIZADOR:-falso}
       QUEQUE_COOKIE_PATH: /queque-api
       QUEQUE_COOKIE_SEGURA: ${QUEQUE_COOKIE_SEGURA:-1}
-      QUEQUE_CORS: ${QUEQUE_CORS:-https://hannitita.duckdns.org}
+      QUEQUE_CORS: ${QUEQUE_CORS:-https://nadyta.duckdns.org}
       QUEQUE_TOKEN_INTRANET: ${QUEQUE_TOKEN_INTRANET:-}
     volumes:
       - queque_datos_prod:/datos
-    ports:
-      # Publicado en todas las interfaces: el proxy Docker (nginx) usa host.docker.internal.
-      # El Security Group de EC2 no debe abrir 19000 al exterior.
-      - "19000:8000"
+    networks:
+      - enviroment_default
     restart: unless-stopped
 
   worker:
     image: ${QUEQUE_API_IMAGE:-queque-api:prod}
+    container_name: queque-worker-prod
     build:
       context: ..
       dockerfile: backend/Dockerfile
@@ -32,21 +32,28 @@ services:
       - queque_datos_prod:/datos
     depends_on:
       - api
+    networks:
+      - enviroment_default
     restart: unless-stopped
 
   frontend:
     image: ${QUEQUE_FRONT_IMAGE:-queque-frontend:prod}
+    container_name: queque-frontend-prod
     build:
       context: ..
       dockerfile: frontend/Dockerfile
       args:
         VITE_BASE: /queque/
         VITE_API_BASE: /queque-api
-    ports:
-      - "19080:80"
     depends_on:
       - api
+    networks:
+      - enviroment_default
     restart: unless-stopped
 
 volumes:
   queque_datos_prod:
+
+networks:
+  enviroment_default:
+    external: true
