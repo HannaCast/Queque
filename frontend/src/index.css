@@ -1475,6 +1475,7 @@ p {
   display: grid;
   place-items: center;
   padding: 2rem 1rem;
+  background: radial-gradient(ellipse at center, var(--signal-soft), transparent 68%);
 }
 
 .login-card {
