@@ -11,7 +11,7 @@ pipeline {
     IMAGE = "queque-api:${ENV_NAME}"
     COMPOSE = "deploy/docker-compose.${ENV_NAME}.yml"
     API_CONTAINER = "${env.BRANCH_NAME == 'prod' ? 'queque-api-prod' : 'queque-api'}"
-    PROMOTE_TO = "${env.BRANCH_NAME == 'develop' ? 'test' : (env.BRANCH_NAME == 'test' ? 'prod' : '')}"
+    PROMOTE_TO = 'test'
   }
 
   stages {
@@ -75,11 +75,9 @@ pipeline {
       }
     }
 
-    // develop -> test -> prod. El push dispara el webhook y el pipeline de la rama destino.
+    // develop -> test. prod solo se despliega con push directo a prod.
     stage('Promover') {
-      when {
-        anyOf { branch 'develop'; branch 'test' }
-      }
+      when { branch 'develop' }
       steps {
         withCredentials([usernamePassword(credentialsId: 'usuario-git', usernameVariable: 'GIT_USER', passwordVariable: 'GIT_TOKEN')]) {
           sh '''

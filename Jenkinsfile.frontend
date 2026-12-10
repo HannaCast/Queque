@@ -10,6 +10,7 @@ pipeline {
     ENV_NAME = "${env.BRANCH_NAME == 'prod' ? 'prod' : 'test'}"
     IMAGE = "queque-frontend:${ENV_NAME}"
     COMPOSE = "deploy/docker-compose.${ENV_NAME}.yml"
+    URL_BASE = "${env.BRANCH_NAME == 'prod' ? '/queque' : '/queque-test'}"
   }
 
   stages {
@@ -24,8 +25,8 @@ pipeline {
         sh '''
           docker build \
             -f frontend/Dockerfile \
-            --build-arg VITE_BASE=/queque/ \
-            --build-arg VITE_API_BASE=/queque-api \
+            --build-arg VITE_BASE=${URL_BASE}/ \
+            --build-arg VITE_API_BASE=${URL_BASE}-api \
             -t $IMAGE .
         '''
       }
