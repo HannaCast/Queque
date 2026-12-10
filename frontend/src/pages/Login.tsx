@@ -36,26 +36,7 @@ export function Login() {
 
   return (
     <div className="login">
-      <section className="login-hero" aria-hidden="false">
-        <div className="brand">
-          <span className="brand-mark" aria-hidden="true" />
-          <span className="brand-name">Nextword</span>
-        </div>
-        <div className="login-hero-texto">
-          <span className="login-pastilla">
-            <span className="punto" aria-hidden="true" />
-            Encolado de proyectos
-          </span>
-          <h1>
-            Cada proyecto, <span className="resaltado">con la persona</span> correcta
-          </h1>
-          <p>
-            Recibe notas, genera el brief y confirma quién tiene espacio para tomar el
-            siguiente proyecto.
-          </p>
-        </div>
-        <p className="login-hero-pie">Queque · Nextword</p>
-      </section>
+      <section className="login-hero" aria-hidden="true" />
 
       <section className="login-panel">
         <form className="login-card" onSubmit={onSubmit} noValidate>
@@ -83,7 +64,7 @@ export function Login() {
           </div>
 
           <div className="field">
-            <label htmlFor="contrasena">Contraseña</label>
+            <label htmlFor="contrasena">Password</label>
             <div className="campo-icono">
               <Icono nombre="candado" tamano={17} />
               <input
