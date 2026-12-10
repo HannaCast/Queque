@@ -83,7 +83,7 @@ export function Login() {
           </div>
 
           <div className="field">
-            <label htmlFor="contrasena">Contraseña</label>
+            <label htmlFor="contrasena">Password</label>
             <div className="campo-icono">
               <Icono nombre="candado" tamano={17} />
               <input
