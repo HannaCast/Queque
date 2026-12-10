@@ -107,6 +107,8 @@ Paths de producción:
 - Frontend: `/queque/`
 - API: `/queque-api/`
 
+Paths de test: `/queque-test/` y `/queque-test-api/`.
+
 ```bash
 # Build local de contenedores
 docker compose -f deploy/docker-compose.yml build
